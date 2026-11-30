@@ -46,13 +46,15 @@ $ copier update -a .github/.copier-ci-answers.yml template
   * Each fails on error. Longer actions can live in `scripts/` and be called from the Makefile.
   * CI passes the version being released to every target as `VERSION=X.Y.Z`. Anything that reports the version should use it, falling back to `git describe --tags` for local builds.
 * `.devcontainer/devcontainer.json`, with `make` installed: CI runs every target inside it, so the toolchain is the one the project already defines.
+* Optionally, a `native-setup` target, which turns on the macOS job. It installs the project's toolchain on a GitHub macOS runner, outside any container, so `build`, `test` and `release` can run there too. A project with Apple release targets builds them in this job and leaves them out of the dev container's `dist/`, so each file comes from one place.
 
 
 ### The Workflow
 
 * **version:** on every pull request and push to `main`, works out the next version from the last `vX.Y.Z` tag and the commits since it, and shows it as a notice on the run. A pull request shows the version merging it would release.
 * **checks:** starts the dev container, then runs `make format-dry-run`, `make build`, `make test` and `make release` inside it, each as its own step and each given `VERSION=X.Y.Z`. Running `make release` on pull requests means a broken release build fails before merge.
-* **release:** on push to `main`, once both jobs pass, publishes a GitHub release named `v` plus the version, such as `v1.2.3`, which also creates the tag. Its notes are the description of the pull request that was merged, and every file `make release` left directly in `dist/` is attached. The release is only published once every file is attached.
+* **macos:** only for a project whose Makefile has `native-setup`. On a GitHub macOS runner, runs `make native-setup`, then `make build`, `make test` and `make release`, each given `VERSION=X.Y.Z`. Formatting is left to the checks job, as it is the same on every platform. macOS runners cost ten times the Linux rate on private repositories.
+* **release:** on push to `main`, once the other jobs pass, publishes a GitHub release named `v` plus the version, such as `v1.2.3`, which also creates the tag. Its notes are the description of the pull request that was merged, and every file `make release` left directly in `dist/` is attached. The release is only published once every file is attached.
 
 The version comes from the commit messages, so there is no file to bump:
 * `X` when any commit is marked breaking, with `!` after its type, such as `feat!:`, or a `BREAKING CHANGE:` line in its body.
