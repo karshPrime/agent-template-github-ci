@@ -32,6 +32,7 @@ $ copier update -a .github/.copier-ci-answers.yml template
 ### What a Project Gets
 
 * `.github/workflows/ci.yml`: the shared workflow.
+* `.github/actionlint.yaml`: declares the `ubuntu-26.04` runner label, which the pinned actionlint does not know yet, so linting the workflow passes. It is removed once actionlint knows the label.
 * `.github/.copier-ci-answers.yml`: the record of which release of this template the workflow came from.
 * `renovate.json`: extends the shared Renovate settings below. The project owns this file too, so it can add its own rules underneath.
 
